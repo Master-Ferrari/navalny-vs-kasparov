@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МОРСКОЙ ГАМБИТ — Морской бой × Шахматы</title>
+  <meta name="description" content="Глубокая тактическая веб-игра на стыке Морского боя и Шахмат: туман войны, гидроакустика, шахматные манёвры, стелс-подлодки и охота на Флагман." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ocean-bg" aria-hidden="true">
+    <div class="radar-sweep"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" title="Naval vs Kasparov">⚓♔</div>
+        <div class="brand-text">
+          <h1>МОРСКОЙ ГАМБИТ <span class="nvsk-tag">NVSK</span></h1>
+          <p class="subtitle">Морской бой × Шахматы • Туман войны и тактический расчёт</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="mode-group" role="group" aria-label="Режим игры">
+          <button id="btnModeAi" class="chip-btn active" type="button">🤖 Против ИИ</button>
+          <button id="btnModeHotseat" class="chip-btn" type="button">👥 2 игрока</button>
+        </div>
+
+        <select id="selectDifficulty" class="diff-select" aria-label="Сложность ИИ">
+          <option value="easy">ИИ: Матрос (Лёгкий)</option>
+          <option value="medium" selected>ИИ: Капитан (Средний)</option>
+          <option value="hard">ИИ: Адмирал (Сложный)</option>
+        </select>
+
+        <button id="btnRules" class="icon-btn" type="button" title="Правила и флот">📖 Правила</button>
+        <button id="btnMute" class="icon-btn" type="button" title="Звук">🔊</button>
+        <button id="btnNewGame" class="primary-sm-btn" type="button">Новая битва</button>
+      </div>
+    </header>
+
+    <!-- MAIN COMMAND LAYOUT -->
+    <main class="command-grid">
+      <!-- LEFT / CENTER: BOARD STAGE -->
+      <section class="board-stage">
+        <!-- STATUS & ACTION HUD -->
+        <div id="turnHud" class="turn-hud">
+          <div class="hud-left">
+            <span id="phaseBadge" class="phase-badge blue">РАССТАНОВКА</span>
+            <span id="roundLabel" class="round-label">Раунд 1</span>
+          </div>
+          <div id="actionPills" class="action-pills">
+            <button id="pillMove" class="action-pill" type="button" title="Режим манёвра (Space / ПКМ)">
+              <span class="pill-icon">⚓</span>
+              <span class="pill-label">Манёвр</span>
+              <span id="pillMoveState" class="pill-state">готов</span>
+            </button>
+            <button id="pillFire" class="action-pill" type="button" title="Режим залпа (Space / ПКМ)">
+              <span class="pill-icon">💥</span>
+              <span class="pill-label">Залп</span>
+              <span id="pillFireState" class="pill-state">готов</span>
+            </button>
+            <button id="btnEndTurn" class="end-turn-btn" type="button" disabled title="Завершить ход досрочно (Enter)">
+              Завершить ход
+            </button>
+          </div>
+        </div>
+
+        <!-- FLAGSHIP CHECK ALERT -->
+        <div id="flagshipAlert" class="flagship-alert hidden" role="alert">
+          ⚠️ <strong>ШАХ ФЛАГМАНУ!</strong> Ваш Флагман обнаружен или на грани гибели — уводите его из-под удара!
+        </div>
+
+        <!-- DEPLOYMENT TOOLBAR -->
+        <div id="deployBar" class="deploy-bar">
+          <div class="deploy-info">
+            <strong>Скрытая расстановка флота:</strong> нажмите на корабль, затем на любую клетку ваших вод (нижние 3 линии), чтобы переставить или поменять местами.
+          </div>
+          <div class="deploy-actions">
+            <div class="preset-btns">
+              <button class="preset-btn" data-preset="classic" type="button">Классика</button>
+              <button class="preset-btn" data-preset="wedge" type="button">Клин</button>
+              <button class="preset-btn" data-preset="fortress" type="button">Цитадель</button>
+              <button class="preset-btn" data-preset="ambush" type="button">Засада</button>
+              <button id="btnRandomize" class="preset-btn accent" type="button">🎲 Случайно</button>
+            </div>
+            <button id="btnStartBattle" class="start-battle-btn" type="button">⚓ В БОЙ!</button>
+          </div>
+        </div>
+
+        <!-- TACTICAL 8x8 BOARD -->
+        <div class="board-frame" id="boardFrame">
+          <div class="coord-top" id="coordTop"></div>
+          <div class="board-mid">
+            <div class="coord-left" id="coordLeft"></div>
+            <div class="board-wrap">
+              <div id="boardGrid" class="board-grid" role="grid" aria-label="Тактическое поле 8 на 8"></div>
+              <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="coord-right" id="coordRight"></div>
+          </div>
+          <div class="coord-bottom" id="coordBottom"></div>
+        </div>
+
+        <!-- BOARD LEGEND & HOTKEYS -->
+        <div class="board-legend">
+          <span class="legend-item"><i class="dot dot-move"></i> Манёвр</span>
+          <span class="legend-item"><i class="dot dot-fire"></i> Залп</span>
+          <span class="legend-item"><i class="dot dot-ram"></i> Таран (−2)</span>
+          <span class="legend-item"><i class="dot dot-contact"></i> Сонар: враг рядом</span>
+          <span class="legend-item"><i class="dot dot-clear"></i> Чисто 3×3</span>
+          <span class="legend-item"><i class="dot dot-flash"></i> Вспышка залпа</span>
+          <span class="legend-hint">ПКМ / Space — смена Манёвр ↔ Залп</span>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: INSPECTOR, FLEET, LOG -->
+      <aside class="sidebar">
+        <!-- SELECTED SHIP / HOVER INTEL CARD -->
+        <div id="inspectorCard" class="panel inspector-card">
+          <div class="panel-header">
+            <span>ТАКТИЧЕСКИЙ ПЛАНШЕТ</span>
+            <span id="intelModeHint" class="mini-tag">ВЫБЕРИТЕ КОРАБЛЬ</span>
+          </div>
+          <div id="inspectorBody" class="inspector-body"></div>
+        </div>
+
+        <!-- FLEET STATUS -->
+        <div class="panel fleet-panel">
+          <div class="panel-header">
+            <span>СВОДКА ЭСКАДР</span>
+            <span id="mineCounter" class="mini-tag">Мины: 0/2</span>
+          </div>
+          <div class="fleet-compare">
+            <div class="fleet-col">
+              <div class="fleet-title blue">
+                <span>Северный флот</span>
+                <span id="blueCount" class="count-pill">10</span>
+              </div>
+              <div id="blueRoster" class="roster-grid"></div>
+            </div>
+            <div class="fleet-col">
+              <div class="fleet-title red">
+                <span>Багровая эскадра</span>
+                <span id="redCount" class="count-pill">10</span>
+              </div>
+              <div id="redRoster" class="roster-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMBAT & SONAR LOG -->
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <span>БОРТОВОЙ ЖУРНАЛ И СОНАР</span>
+            <span id="aiThinkingBadge" class="ai-thinking hidden">ИИ рассчитывает…</span>
+          </div>
+          <div id="combatLog" class="combat-log" aria-live="polite"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL: RULES & FLEET CODEX -->
+  <div id="rulesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="rulesTitle">⚓ Правила «Морского Гамбита»</h2>
+        <button id="btnCloseRules" class="modal-close" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body rules-body">
+        <div class="rules-pillars">
+          <div class="pillar">
+            <div class="pillar-num">01</div>
+            <h3>Цель — потопить Флагман ♔</h3>
+            <p>Не нужно 20 ходов искать последний катер. Уничтожьте вражеский <strong>Флагман (3 палубы)</strong> — и победа ваша!</p>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">02</div>
+            <h3>1 Манёвр + 1 Залп (разные корабли)</h3>
+            <p>Каждый ход вы делаете <strong>1 шахматный ход</strong> и <strong>1 морской залп</strong> в любом порядке, но <em>двумя разными кораблями</em>. Стрелявший корабль остаётся под угрозой ответного огня!</p>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">03</div>
+            <h3>Туман войны, Сонар и Вспышки</h3>
+            <p>Каждый промах даёт гидроакустику: <strong>«Чисто 3×3»</strong> (вокруг никого нет!) или <strong>«Контакт рядом»</strong> (враг в 1 клетке!). Обычные выстрелы оставляют <strong>вспышку залпа</strong>, а <strong>Подлодка</strong> бьёт из стелса с дистанции коня.</p>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">04</div>
+            <h3>Таран, Мины и Повышение</h3>
+            <p>Наезд на врага — <strong>Таран (−2 урона)</strong>: 1–2-палубные корабли тонут сразу как в шахматах! Эсминцы ставят <strong>скрытые мины</strong> и превращаются в тяжёлый корабль на краю доски.</p>
+          </div>
+        </div>
+
+        <h3 class="codex-title">Состав флота (10 кораблей)</h3>
+        <div id="fleetCodexGrid" class="codex-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnRulesOk" class="start-battle-btn" type="button">Понятно, к бою!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DESTROYER PROMOTION -->
+  <div id="promoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2 id="promoTitle">⭐ Повышение Эсминца!</h2>
+      </div>
+      <div class="modal-body">
+        <p class="promo-desc">Ваш Эсминец прорвался к вражескому берегу. Выберите новый класс корабля (с полным запасом палуб):</p>
+        <div id="promoChoices" class="promo-choices"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOTSEAT PRIVACY CURTAIN -->
+  <div id="curtainModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-compact curtain-card">
+      <div class="curtain-icon">🔒</div>
+      <h2 id="curtainTitle">Передача командования</h2>
+      <p id="curtainDesc">Передайте экран следующему адмиралу, чтобы не раскрыть расположение флота.</p>
+      <button id="btnCurtainReady" class="start-battle-btn" type="button">Я готов — показать карту</button>
+    </div>
+  </div>
+
+  <!-- MODAL: VICTORY / DEFEAT -->
+  <div id="gameoverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-compact gameover-card">
+      <div id="gameoverIcon" class="gameover-icon">🏆</div>
+      <h2 id="gameoverTitle">ПОБЕДА!</h2>
+      <p id="gameoverReason" class="gameover-reason"></p>
+      <div id="gameoverStats" class="stats-grid"></div>
+      <div class="gameover-actions">
+        <button id="btnInspectBoard" class="preset-btn" type="button">Посмотреть всю карту</button>
+        <button id="btnPlayAgain" class="start-battle-btn" type="button">Новая битва</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
